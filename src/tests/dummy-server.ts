@@ -20,6 +20,8 @@ import {
   type CheckForUpdatesResponse,
 } from "../dynalist-client";
 
+const DEFAULT_NODE_TIMESTAMP = Date.UTC(2024, 0, 1);
+
 interface DocumentState {
   title: string;
   version: number;
@@ -163,7 +165,11 @@ export class DummyDynalistServer {
   }
 
   /**
-   * Create a DynalistNode with sensible defaults.
+   * Create a DynalistNode with sensible defaults. Timestamps default to a
+   * fixed past time rather than Date.now(): in the Workers parity suite the
+   * test and the Durable Object read different clocks, so a "now" stamped
+   * here can land after the handler's own "now" and fall outside a
+   * get_recent_changes range that ends at the current time.
    */
   makeNode(
     id: string,
@@ -175,8 +181,8 @@ export class DummyDynalistServer {
       id,
       content,
       note: "",
-      created: Date.now(),
-      modified: Date.now(),
+      created: DEFAULT_NODE_TIMESTAMP,
+      modified: DEFAULT_NODE_TIMESTAMP,
       children,
       collapsed: false,
       ...extra,

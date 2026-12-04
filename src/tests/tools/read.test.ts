@@ -1953,7 +1953,7 @@ describe("get_recent_changes", () => {
       since: "1970-01-01",
       type: "both",
     });
-    // All nodes were created recently, so they should all appear.
+    // All nodes were created in range, so they should all appear.
     expect(result.count).toBeGreaterThan(0);
   });
 
