@@ -154,10 +154,11 @@ export async function readBackWrite<T>(
 }
 
 /**
- * Build a tree from the document root pruned to the targets. Each target's
- * parent shows the changed positions plus adjacent siblings, every ancestor
- * on the path to the root shows the child leading to it, and every run of
- * hidden siblings becomes one OmittedMarker.
+ * Build a tree pruned to the targets, rooted at the lowest common ancestor
+ * of every changed parent. Each target's parent shows the changed positions
+ * plus adjacent siblings, every ancestor between it and the readback root
+ * shows the child leading to it, and every run of hidden siblings becomes
+ * one OmittedMarker.
  */
 function buildReadback(nodes: DynalistNode[], targets: ReadbackTarget[]): ReadbackNode {
   const nodeMap = buildNodeMap(nodes);
@@ -218,15 +219,18 @@ function buildReadback(nodes: DynalistNode[], targets: ReadbackTarget[]): Readba
     }
   }
 
-  // Connect every changed parent to the root by showing the child on the
-  // path at each ancestor level.
-  for (const parentId of [...groups.keys()]) {
+  const changeSiteIds = [...groups.keys()];
+  const readbackRootId = lowestCommonAncestor(changeSiteIds, parentMap) ?? rootId;
+
+  // Connect every changed parent to the readback root by showing the child
+  // on the path at each ancestor level. Ancestors above the readback root
+  // are left out, since they show nothing but the path.
+  for (const parentId of changeSiteIds) {
     let childId = parentId;
-    let location = parentMap.get(childId);
-    while (location) {
+    while (childId !== readbackRootId) {
+      const location = parentMap.get(childId)!;
       groupFor(location.parentId).indices.add(location.index);
       childId = location.parentId;
-      location = parentMap.get(childId);
     }
   }
 
@@ -273,5 +277,30 @@ function buildReadback(nodes: DynalistNode[], targets: ReadbackTarget[]): Readba
     return output;
   }
 
-  return render(rootId);
+  return render(readbackRootId);
+}
+
+/**
+ * Find the deepest item that is an ancestor of, or equal to, every given
+ * item. Returns undefined when no items are given.
+ */
+function lowestCommonAncestor(
+  nodeIds: string[],
+  parentMap: ReturnType<typeof buildParentMap>,
+): string | undefined {
+  if (nodeIds.length === 0) return undefined;
+
+  // Each chain runs from the item up to the document root.
+  const ancestorChains = nodeIds.map((nodeId) => {
+    const chain = [nodeId];
+    let location = parentMap.get(nodeId);
+    while (location) {
+      chain.push(location.parentId);
+      location = parentMap.get(location.parentId);
+    }
+    return chain;
+  });
+
+  const otherChainSets = ancestorChains.slice(1).map((chain) => new Set(chain));
+  return ancestorChains[0].find((ancestorId) => otherChainSets.every((chainSet) => chainSet.has(ancestorId)));
 }

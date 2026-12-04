@@ -506,7 +506,7 @@ Send an item to the Dynalist inbox. Target is the user's configured inbox. Retur
 
 ### `edit_items` (Edit Items)
 
-Edit one or more items in a document. Only specified fields are updated; omitted fields are unchanged. Only include fields the user explicitly asked to change; do NOT clear fields (e.g. color, heading) as a side effect. Returns a fresh sync_token and readback: the document tree after the write, pruned to the changed items, their adjacent siblings, and their ancestors. In readback, each { omitted: n } entry in children stands for n consecutive siblings not shown, and child_count includes them.
+Edit one or more items in a document. Only specified fields are updated; omitted fields are unchanged. Only include fields the user explicitly asked to change; do NOT clear fields (e.g. color, heading) as a side effect. Returns a fresh sync_token and readback: the tree after the write, rooted at the deepest item containing every change and pruned to the changed items, their adjacent siblings, and the path down to them. In readback, each { omitted: n } entry in children stands for n consecutive siblings not shown, and child_count includes them.
 
 **Destructive, idempotent.**
 
@@ -560,7 +560,7 @@ Edit one or more items in a document. Only specified fields are updated; omitted
 | `sync_token` | string | no | Opaque sync token for the document after this write. Pass as expected_sync_token to the next write. Omitted when sync_warning is present. |
 | `sync_warning` | string | no | Warning if a concurrent edit was detected during the mutation. |
 | `warning` | string | no | Present when readback was omitted because it exceeded the size threshold. |
-| `readback` | object | no | Document tree after the write, from the root, pruned to the changed area. Omitted when sync_warning or warning is present. |
+| `readback` | object | no | Tree after the write, rooted at the deepest item containing every change, pruned to the changed area. Omitted when sync_warning or warning is present. |
 
 **`readback` fields:**
 
@@ -613,7 +613,7 @@ Edit one or more items in a document. Only specified fields are updated; omitted
 
 ### `insert_items` (Insert Items)
 
-Insert items into a document as JSON trees. Each insertion targets an independent location, allowing inserts at different positions in a single call. Each insertion supports nested children and per-item metadata. Returns a fresh sync_token and readback: the document tree after the write, pruned to the changed items, their adjacent siblings, and their ancestors. In readback, each { omitted: n } entry in children stands for n consecutive siblings not shown, and child_count includes them.
+Insert items into a document as JSON trees. Each insertion targets an independent location, allowing inserts at different positions in a single call. Each insertion supports nested children and per-item metadata. Returns a fresh sync_token and readback: the tree after the write, rooted at the deepest item containing every change and pruned to the changed items, their adjacent siblings, and the path down to them. In readback, each { omitted: n } entry in children stands for n consecutive siblings not shown, and child_count includes them.
 
 **Not destructive, not idempotent.**
 
@@ -676,7 +676,7 @@ Insert items into a document as JSON trees. Each insertion targets an independen
 | `sync_warning` | string | no | Warning if a concurrent edit was detected during the mutation. |
 | `warning` | string | no | Present when readback was omitted because it exceeded the size threshold. |
 | `inserts` | object[] | yes | Per-insertion results in the same order as the input inserts |
-| `readback` | object | no | Document tree after the write, from the root, pruned to the changed area. Omitted when sync_warning or warning is present. |
+| `readback` | object | no | Tree after the write, rooted at the deepest item containing every change, pruned to the changed area. Omitted when sync_warning or warning is present. |
 
 **`inserts` element fields:**
 
@@ -746,7 +746,7 @@ Insert items into a document as JSON trees. Each insertion targets an independen
 
 ### `delete_items` (Delete Items)
 
-Delete items and their subtrees from a document. Returns a fresh sync_token and readback: the document tree after the write, pruned to the changed items, their adjacent siblings, and their ancestors. In readback, each { omitted: n } entry in children stands for n consecutive siblings not shown, and child_count includes them.
+Delete items and their subtrees from a document. Returns a fresh sync_token and readback: the tree after the write, rooted at the deepest item containing every change and pruned to the changed items, their adjacent siblings, and the path down to them. In readback, each { omitted: n } entry in children stands for n consecutive siblings not shown, and child_count includes them.
 
 **Destructive, idempotent.**
 
@@ -782,7 +782,7 @@ Delete items and their subtrees from a document. Returns a fresh sync_token and 
 | `sync_token` | string | no | Opaque sync token for the document after this write. Pass as expected_sync_token to the next write. Omitted when sync_warning is present. |
 | `sync_warning` | string | no | Warning if a concurrent edit was detected during the mutation. |
 | `warning` | string | no | Present when readback was omitted because it exceeded the size threshold. |
-| `readback` | object | no | Document tree after the write, from the root, pruned to the changed area. Omitted when sync_warning or warning is present. |
+| `readback` | object | no | Tree after the write, rooted at the deepest item containing every change, pruned to the changed area. Omitted when sync_warning or warning is present. |
 
 **`readback` fields:**
 
@@ -836,7 +836,7 @@ Delete items and their subtrees from a document. Returns a fresh sync_token and 
 
 ### `move_items` (Move Items)
 
-Move items (with subtrees) to new positions in a document. Moves within a single call are applied sequentially; later moves see earlier moves' effects. Returns a fresh sync_token and readback: the document tree after the write, pruned to the changed items, their adjacent siblings, and their ancestors. In readback, each { omitted: n } entry in children stands for n consecutive siblings not shown, and child_count includes them.
+Move items (with subtrees) to new positions in a document. Moves within a single call are applied sequentially; later moves see earlier moves' effects. Returns a fresh sync_token and readback: the tree after the write, rooted at the deepest item containing every change and pruned to the changed items, their adjacent siblings, and the path down to them. In readback, each { omitted: n } entry in children stands for n consecutive siblings not shown, and child_count includes them.
 
 **Not destructive, idempotent.**
 
@@ -882,7 +882,7 @@ Move items (with subtrees) to new positions in a document. Moves within a single
 | `sync_token` | string | no | Opaque sync token for the document after this write. Pass as expected_sync_token to the next write. Omitted when sync_warning is present. |
 | `sync_warning` | string | no | Warning if a concurrent edit was detected during the mutation. |
 | `warning` | string | no | Present when readback was omitted because it exceeded the size threshold. |
-| `readback` | object | no | Document tree after the write, from the root, pruned to the changed area. Omitted when sync_warning or warning is present. |
+| `readback` | object | no | Tree after the write, rooted at the deepest item containing every change, pruned to the changed area. Omitted when sync_warning or warning is present. |
 
 **`readback` fields:**
 
@@ -935,7 +935,7 @@ Move items (with subtrees) to new positions in a document. Moves within a single
 
 ### `reorder_items` (Reorder Items)
 
-Sort or reorder the children of one or more parent items by providing each parent's complete ordered child list. All children of each parent must be present. Returns a fresh sync_token and readback: the document tree after the write, pruned to the changed items, their adjacent siblings, and their ancestors. In readback, each { omitted: n } entry in children stands for n consecutive siblings not shown, and child_count includes them.
+Sort or reorder the children of one or more parent items by providing each parent's complete ordered child list. All children of each parent must be present. Returns a fresh sync_token and readback: the tree after the write, rooted at the deepest item containing every change and pruned to the changed items, their adjacent siblings, and the path down to them. In readback, each { omitted: n } entry in children stands for n consecutive siblings not shown, and child_count includes them.
 
 **Not destructive, idempotent.**
 
@@ -981,7 +981,7 @@ Sort or reorder the children of one or more parent items by providing each paren
 | `sync_token` | string | no | Opaque sync token for the document after this write. Pass as expected_sync_token to the next write. Omitted when sync_warning is present. |
 | `sync_warning` | string | no | Warning if a concurrent edit was detected during the mutation. |
 | `warning` | string | no | Present when readback was omitted because it exceeded the size threshold. |
-| `readback` | object | no | Document tree after the write, from the root, pruned to the changed area. Omitted when sync_warning or warning is present. |
+| `readback` | object | no | Tree after the write, rooted at the deepest item containing every change, pruned to the changed area. Omitted when sync_warning or warning is present. |
 
 **`readback` fields:**
 

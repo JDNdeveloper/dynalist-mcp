@@ -62,17 +62,23 @@ function expectChildCountsConsistent(node: ReadbackNode): void {
   expect(total).toBe(node.child_count!);
 }
 
-// A document whose root has ten leaf children (l0..l9), large enough that
-// the readback is windowed instead of showing every child. l5 has eight
-// children (c0..c7) for testing windows below a windowed ancestor.
+// A document whose root has ten children (l0..l9), large enough that the
+// readback is windowed instead of showing every child. l5 has eight
+// children (c0..c7) for testing windows below a windowed ancestor. l0 has
+// two children (d0, d1), and d0 has one child (e0), for testing a small
+// ancestor between the readback root and a changed parent.
 function largeParentSetup(server: DummyDynalistServer): void {
   standardSetup(server);
   const leafIds = Array.from({ length: 10 }, (_, i) => `l${i}`);
   const nestedIds = Array.from({ length: 8 }, (_, i) => `c${i}`);
+  const childrenOf: Record<string, string[]> = { l0: ["d0", "d1"], l5: nestedIds };
   server.addDocument("big", "Big Document", "folder_a", [
     server.makeNode("root", "Big Document", leafIds),
-    ...leafIds.map((id) => server.makeNode(id, `Leaf ${id}`, id === "l5" ? nestedIds : [])),
+    ...leafIds.map((id) => server.makeNode(id, `Leaf ${id}`, childrenOf[id] ?? [])),
     ...nestedIds.map((id) => server.makeNode(id, `Nested ${id}`, [])),
+    server.makeNode("d0", "Nested d0", ["e0"]),
+    server.makeNode("d1", "Nested d1", []),
+    server.makeNode("e0", "Nested e0", []),
   ]);
 }
 
@@ -82,7 +88,7 @@ describe("write response readback", () => {
       ctx = await createTestContext(standardSetup);
     });
 
-    test("edit_items returns the tree from the root down to the edited item and a token matching read_document", async () => {
+    test("edit_items returns the tree from the edited item's parent and a token matching read_document", async () => {
       const syncToken = await getSyncToken(ctx.mcpClient, "doc1");
       const result = await callToolOk(ctx.mcpClient, "edit_items", {
         file_id: "doc1",
@@ -91,11 +97,9 @@ describe("write response readback", () => {
       });
 
       expect(outlineOf(readbackOf(result))).toEqual([
-        "• Test Document",
-        "  • First item",
-        "    • Edited A",
-        "    • Child B",
-        "  ...",
+        "• First item",
+        "  • Edited A",
+        "  • Child B",
       ]);
       expect(result.sync_token).toBe(await getSyncToken(ctx.mcpClient, "doc1"));
     });
@@ -114,7 +118,7 @@ describe("write response readback", () => {
       });
 
       expect(second.sync_warning).toBeUndefined();
-      expect(outlineOf(readbackOf(second))).toContain("    • Second");
+      expect(outlineOf(readbackOf(second))).toContain("  • Second");
     });
 
     test("insert_items expands the full subtree of inserted items", async () => {
@@ -130,38 +134,12 @@ describe("write response readback", () => {
       });
 
       expect(outlineOf(readbackOf(result))).toEqual([
-        "• Test Document",
-        "  ...",
-        "  • Second item",
-        "    • Nested child",
-        "    • New",
-        "      • Kid",
-        "        • Grandkid",
-        "  ...",
+        "• Second item",
+        "  • Nested child",
+        "  • New",
+        "    • Kid",
+        "      • Grandkid",
       ]);
-    });
-
-    // The root has only three children, which would be shown in full if the
-    // root were a changed parent. As an ancestor on the path it shows only
-    // the child leading to the change.
-    test("an insert below a small root shows only the path through the root", async () => {
-      const syncToken = await getSyncToken(ctx.mcpClient, "doc1");
-      const result = await callToolOk(ctx.mcpClient, "insert_items", {
-        file_id: "doc1",
-        inserts: [{ position: "last_child", reference_item_id: "n2", items: [{ content: "New" }] }],
-        expected_sync_token: syncToken,
-      });
-
-      const root = readbackOf(result);
-      expect(outlineOf(root)).toEqual([
-        "• Test Document",
-        "  ...",
-        "  • Second item",
-        "    • Nested child",
-        "    • New",
-        "  ...",
-      ]);
-      expectChildCountsConsistent(root);
     });
 
     test("delete_items shows the parent as a leaf when it loses all children", async () => {
@@ -172,9 +150,7 @@ describe("write response readback", () => {
         expected_sync_token: syncToken,
       });
 
-      const root = readbackOf(result);
-      const secondItem = root.children![1] as ReadbackNode;
-      expect(secondItem).toEqual({ item_id: "n2", content: "Second item" });
+      expect(readbackOf(result)).toEqual({ item_id: "n2", content: "Second item" });
     });
 
     test("delete_items with promote shows the promoted children in the former parent's place", async () => {
@@ -278,9 +254,7 @@ describe("write response readback", () => {
       expectChildCountsConsistent(root);
     });
 
-    // An ancestor on the path shows only the child leading to the change,
-    // not its own adjacent siblings.
-    test("an edit below a windowed ancestor shows only the path through that ancestor", async () => {
+    test("an edit deep in the document leaves out the ancestors above its parent", async () => {
       const syncToken = await getSyncToken(ctx.mcpClient, "big");
       const result = await callToolOk(ctx.mcpClient, "edit_items", {
         file_id: "big",
@@ -288,17 +262,41 @@ describe("write response readback", () => {
         expected_sync_token: syncToken,
       });
 
+      const readback = readbackOf(result);
+      expect(outlineOf(readback)).toEqual([
+        "• Leaf l5",
+        "  ...",
+        "  • Nested c3",
+        "  • Edited c4",
+        "  • Nested c5",
+        "  ...",
+      ]);
+      expectChildCountsConsistent(readback);
+    });
+
+    // The edits' parents are d0 and the document root, so the readback starts
+    // at the root. l0 has only two children, which would be shown in full if
+    // l0 were a changed parent. As an ancestor on the path it shows only the
+    // child leading to the change.
+    test("edits under different parents start the readback at their common ancestor", async () => {
+      const syncToken = await getSyncToken(ctx.mcpClient, "big");
+      const result = await callToolOk(ctx.mcpClient, "edit_items", {
+        file_id: "big",
+        items: [{ item_id: "e0", content: "Edited e0" }, { item_id: "l8", content: "Edited l8" }],
+        expected_sync_token: syncToken,
+      });
+
       const root = readbackOf(result);
       expect(outlineOf(root)).toEqual([
         "• Big Document",
-        "  ...",
-        "  • Leaf l5",
-        "    ...",
-        "    • Nested c3",
-        "    • Edited c4",
-        "    • Nested c5",
+        "  • Leaf l0",
+        "    • Nested d0",
+        "      • Edited e0",
         "    ...",
         "  ...",
+        "  • Leaf l7",
+        "  • Edited l8",
+        "  • Leaf l9",
       ]);
       expectChildCountsConsistent(root);
     });
@@ -336,6 +334,8 @@ describe("write response readback", () => {
       expect(outlineOf(readbackOf(result))).toEqual([
         "• Big Document",
         "  • Leaf l0",
+        "    • Nested d0",
+        "    • Nested d1",
         "    • Leaf l7",
         "    • Leaf l1",
         "  • Leaf l2",

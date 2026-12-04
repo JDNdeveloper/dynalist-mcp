@@ -80,10 +80,10 @@ Every mutation tool shares a confirmation directive telling the agent to present
 
 Item write tools (`edit_items`, `insert_items`, `delete_items`, `move_items`, `reorder_items`) return a `readback` tree showing the changed area after the write, so the agent verifies from the response instead of spending a turn on a re-read. `send_to_inbox` and the file tools return no readback, so they keep the re-read rule.
 
-The readback uses `read_document`'s item shape, starting at the document root and pruned to the change:
+The readback uses `read_document`'s item shape, starting at the lowest common ancestor of every changed parent and pruned to the change:
 
 - Each changed position shows one sibling on each side. A changed parent with at most 5 children, or one that was reordered, shows every child.
-- Each ancestor on the path to the root shows only the child leading to the change.
+- Each ancestor between a changed parent and the readback root shows only the child leading to the change. Ancestors above the readback root are left out, since they would show only the path and an `omitted` marker at every level, costing context without helping verification.
 - Inserted items include their full subtree, since that is exactly what the agent asked to create. Other items are depth-limited.
 - Each run of hidden siblings becomes one `{ "omitted": n }` entry, and the instructions tell the agent to render it as a single `...` line. `child_count` counts every child, so at each level the shown items plus the `omitted` counts add up to `child_count`.
 
@@ -93,27 +93,19 @@ This mirrors the context the diff-preview rules already require, so the agent ca
 
 ```json
 "readback": {
-  "item_id": "root",
-  "content": "Todo",
-  "child_count": 2,
+  "item_id": "groceries",
+  "content": "Groceries",
+  "child_count": 9,
   "children": [
+    { "omitted": 5 },
+    { "item_id": "g5", "content": "Rice" },
     {
-      "item_id": "groceries",
-      "content": "Groceries",
-      "child_count": 9,
-      "children": [
-        { "omitted": 5 },
-        { "item_id": "g5", "content": "Rice" },
-        {
-          "item_id": "node_1",
-          "content": "Pasta",
-          "child_count": 1,
-          "children": [{ "item_id": "node_2", "content": "Penne" }]
-        },
-        { "item_id": "g6", "content": "Coffee" },
-        { "omitted": 1 }
-      ]
+      "item_id": "node_1",
+      "content": "Pasta",
+      "child_count": 1,
+      "children": [{ "item_id": "node_2", "content": "Penne" }]
     },
+    { "item_id": "g6", "content": "Coffee" },
     { "omitted": 1 }
   ]
 }
@@ -122,20 +114,18 @@ This mirrors the context the diff-preview rules already require, so the agent ca
 The agent renders it as:
 
 ```
-• Todo
-  • Groceries
-    ...
-    • Rice
-    • Pasta
-      • Penne
-    • Coffee
-    ...
+• Groceries
+  ...
+  • Rice
+  • Pasta
+    • Penne
+  • Coffee
   ...
 ```
 
-The root has only 2 children, but `Errands` is still omitted because the root is only an ancestor on the path, not a changed parent.
+`Groceries` is the only changed parent, so the readback starts there and leaves out the document root.
 
-**Example: move.** Moving `Pharmacy` from `Errands` to after `Eggs` in `Groceries` shows both the destination and the source in one tree:
+**Example: move.** Moving `Pharmacy` from `Errands` to after `Eggs` in `Groceries` shows both the destination and the source in one tree, rooted at their common ancestor:
 
 ```json
 "readback": {

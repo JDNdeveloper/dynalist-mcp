@@ -49,15 +49,16 @@ export const WRITE_SYNC_TOKEN_DESCRIPTION =
 export const WRITE_READBACK_WARNING_DESCRIPTION =
   "Present when readback was omitted because it exceeded the size threshold.";
 export const WRITE_READBACK_DESCRIPTION =
-  "Document tree after the write, from the root, pruned to the changed area. " +
+  "Tree after the write, rooted at the deepest item containing every change, pruned to the changed area. " +
   "Omitted when sync_warning or warning is present.";
 
 // Tool description sentence for item write tools whose responses include a
 // readback of the changed area. Output schemas are not shown to agents, so the tool
 // description must state this behavior.
 export const WRITE_READBACK_GUIDANCE =
-  "Returns a fresh sync_token and readback: the document tree after the write, " +
-  "pruned to the changed items, their adjacent siblings, and their ancestors. In " +
+  "Returns a fresh sync_token and readback: the tree after the write, rooted at the " +
+  "deepest item containing every change and pruned to the changed items, their adjacent " +
+  "siblings, and the path down to them. In " +
   "readback, each { omitted: n } entry in children stands for n consecutive siblings " +
   "not shown, and child_count includes them.";
 export const SIZE_WARNING_DESCRIPTION =
