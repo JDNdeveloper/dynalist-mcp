@@ -107,6 +107,7 @@ src/
     └── worker/                   # Worker tests and HTTP parity harness (Vitest, Workers runtime)
 scripts/
 ├── bundle.sh                     # Build the .mcpb distribution artifact
+├── check.ts                      # Run all check steps in parallel (bun run check)
 ├── generate-docs.ts              # Generate docs/tools.md, configuration.md, api-coverage.md, instructions.md
 ├── generate-manifest.ts          # Generate dist/manifest.json from package.json
 ├── haiku-validation.ts           # Weak-model instruction validation harness
