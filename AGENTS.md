@@ -23,11 +23,11 @@ bun run check        # Typecheck + lint + tests + generate docs
 
 **This is mandatory before committing.** Under the hood, `check` runs five steps in parallel and prints the output of any step that fails:
 
-1. `bun run typecheck` (tsc --noEmit, once with Bun types and once with Workers types via `tsconfig.worker.json`).
-2. `bun run lint` (ESLint).
-3. `bun test` (full test suite against dummy server).
-4. `bun run test:worker` (Worker tests and the HTTP parity suite in the Workers runtime, via Vitest).
-5. `bun run generate-docs` (regenerate docs/tools.md, docs/configuration.md, docs/api-coverage.md, docs/instructions.md from source).
+1. `bun run generate-docs` (regenerate docs/tools.md, docs/configuration.md, docs/api-coverage.md, docs/instructions.md from source).
+2. `bun run typecheck` (tsc --noEmit, once with Bun types and once with Workers types via `tsconfig.worker.json`).
+3. `bun run lint` (ESLint).
+4. `bun test` (full test suite against dummy server).
+5. `bun run test:worker` (Worker tests and the HTTP parity suite in the Workers runtime, via Vitest).
 
 If any step fails, do not commit. Fix the issue first.
 

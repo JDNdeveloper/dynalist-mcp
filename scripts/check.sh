@@ -4,8 +4,13 @@ set -uo pipefail
 # Run every check step concurrently. Each step's output is buffered and
 # printed only if the step fails, so failures are not interleaved with the
 # other steps' output. Exits non-zero if any step fails.
+#
+# Results are reported in list order. generate-docs is listed first
+# because it finishes in well under a second, so its result appears right
+# away and the regenerated docs are ready to review while the slower steps
+# run.
 
-steps=(typecheck lint test test:worker generate-docs)
+steps=(generate-docs typecheck lint test test:worker)
 
 log_dir=$(mktemp --directory)
 trap 'rm -rf "$log_dir"' EXIT
