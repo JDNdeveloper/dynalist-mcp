@@ -9,6 +9,12 @@ const workerPlugin = () => cloudflareTest({
 // Both projects run inside the Workers runtime.
 export default defineConfig({
   test: {
+    // Caches transformed modules on disk (under node_modules/) so later
+    // runs skip most of the transform work.
+    experimental: { fsModuleCache: true },
+    // Every test file's runtime fetches its modules from the single main
+    // vitest process, which saturates with more workers than this.
+    maxWorkers: 8,
     projects: [
       {
         // Worker-specific tests. File names end in .vitest.ts so `bun test`

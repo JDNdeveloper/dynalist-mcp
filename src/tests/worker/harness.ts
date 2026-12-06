@@ -242,11 +242,20 @@ export function mcpObjectStub() {
 /**
  * Wipe the Durable Object's storage and memory so state from an earlier
  * test (batch state, caches) cannot leak into this one.
+ *
+ * Deleting the KV keys and audit rows one by one is several times faster
+ * than storage.deleteAll(), which recreates the SQLite database and adds
+ * about 10ms to every test. The object's constructor creates the audit
+ * table, and runInDurableObject constructs the object first, so the table
+ * always exists here.
  */
 export async function resetDurableObject(): Promise<void> {
   const stub = mcpObjectStub();
-  await runInDurableObject(stub, async (_instance, state) => {
-    await state.storage.deleteAll();
+  await runInDurableObject(stub, (_instance, state) => {
+    for (const [key] of state.storage.kv.list()) {
+      state.storage.kv.delete(key);
+    }
+    state.storage.sql.exec("DELETE FROM audit_log");
   });
   await evictDurableObject(stub);
 }

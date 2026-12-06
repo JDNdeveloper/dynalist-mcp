@@ -21,7 +21,7 @@ bun run start        # Run the MCP server
 bun run check        # Typecheck + lint + tests + generate docs
 ```
 
-**This is mandatory before committing.** Under the hood, `check` runs five steps in order:
+**This is mandatory before committing.** Under the hood, `check` runs five steps in parallel and prints the output of any step that fails:
 
 1. `bun run typecheck` (tsc --noEmit, once with Bun types and once with Workers types via `tsconfig.worker.json`).
 2. `bun run lint` (ESLint).
