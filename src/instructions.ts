@@ -168,6 +168,8 @@ confirm before calling the mutating tool. NEVER preview and mutate in the same r
 - After a mutation, **ALWAYS** verify the result:
   - If the response includes readback, check that it reflects your edits. Do not call a read tool.
   - If the response has no readback property, use a read tool to confirm the change went through as expected.
+- After verifying a mutation, include a deep link to the most relevant item, usually the changed items' parent \
+or another ancestor. For document mutations (create, rename, move), link the document.
 - Readback is a partial view. Do not treat a children array containing { omitted: n } entries as the full \
 child list. When rendering readback, render each { omitted: n } entry as a single \`...\` line.
 - Report any discrepancies to the user.
